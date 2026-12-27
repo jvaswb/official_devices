@@ -3,6 +3,7 @@
 <!-- devices -->
 | Device | Codename | Maintainer | Last build |
 |---|---|---|---|
+| itel RS4 | S666LN | [putraaxzy](https://github.com/putraaxzy) | - |
 <!-- /devices -->
 
 ## Adding a device
