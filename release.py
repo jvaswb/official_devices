@@ -19,6 +19,7 @@
 
 import argparse
 import base64
+import datetime
 import hashlib
 import json
 import re
@@ -32,6 +33,8 @@ REPO = "prjkt-scalar/ota"
 DOWNLOADS = f"https://github.com/{REPO}/releases/download/"
 MAX_SIZE = 2 * 1024**3  # GitHub limit for a release file
 TESTKEY_SHA256 = "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc"
+LINKS = {"github": "https://github.com/", "telegram": "https://t.me/"}
+TABLE = re.compile(r"(?<=<!-- devices -->\n).*?(?=<!-- /devices -->)", re.S)
 ZIP_NAME = re.compile(r"Scalar-(\w+)-(\d{8}(?:_\d{6})?)-OFFICIAL-(\w+)\.zip")
 
 
@@ -81,6 +84,25 @@ def read_package(path):
     return device, tag, build
 
 
+def build_date(build):
+    return datetime.datetime.fromtimestamp(build["datetime"], datetime.timezone.utc).date()
+
+
+def update_table():
+    rows = ["| Device | Codename | Maintainer | Last build |", "|---|---|---|---|"]
+    for path in sorted(ROOT.glob("devices/*.json")):
+        info = json.loads(path.read_text())
+        builds = json.loads((ROOT / "builds" / path.name).read_text())
+        date = "-"
+        if builds:
+            date = f"[{build_date(builds[0])}](changelogs/{path.stem}.md)"
+        maintainer = f"[{info['maintainer']}]({info['github']})"
+        rows.append(f"| {info['name']} | {path.stem} | {maintainer} | {date} |")
+    readme = ROOT / "README.md"
+    table = "\n".join(rows) + "\n"
+    readme.write_text(TABLE.sub(lambda _: table, readme.read_text()))
+
+
 def check():
     errors = []
     devices = {path.stem for path in ROOT.glob("devices/*.json")}
@@ -89,8 +111,15 @@ def check():
         errors.append(f"{device}: needs a file in both devices/ and builds/")
     for device in sorted(devices):
         info = json.loads((ROOT / "devices" / f"{device}.json").read_text())
-        errors += [f"{device}: no {key}" for key in ("name", "maintainer") if not info.get(key)]
+        required = ("name", "maintainer", "github")
+        errors += [f"{device}: no {key}" for key in required if not info.get(key)]
+        for key, prefix in LINKS.items():
+            if not info.get(key, prefix).startswith(prefix):
+                errors.append(f"{device}: {key} must start with {prefix}")
     for device in sorted(builds):
+        if json.loads((ROOT / "builds" / f"{device}.json").read_text()):
+            if not (ROOT / "changelogs" / f"{device}.md").is_file():
+                errors.append(f"{device}: no changelog")
         for build in json.loads((ROOT / "builds" / f"{device}.json").read_text()):
             file = build["files"][0]
             valid = {
@@ -114,23 +143,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", nargs="?", type=Path, help="official build to publish")
     parser.add_argument("-c", "--changelog", type=Path, help="text file with the changes")
-    parser.add_argument("-n", "--no-upload", action="store_true", help="only write the JSON")
+    parser.add_argument("-n", "--no-upload", action="store_true", help="do not create the release")
     args = parser.parse_args()
     if not args.zip:
         check()
+        update_table()
         return
+    if not args.changelog:
+        parser.error("a build needs --changelog")
 
     device, tag, build = read_package(args.zip)
     if not args.no_upload:
-        notes = ["--notes-file", str(args.changelog)] if args.changelog else ["--notes", ""]
-        subprocess.run(
-            ["gh", "release", "create", tag, str(args.zip), "--repo", REPO, "--title", tag, *notes],
-            check=True,
-        )
+        command = ["gh", "release", "create", tag, str(args.zip), "--repo", REPO, "--title", tag]
+        subprocess.run([*command, "--notes-file", str(args.changelog)], check=True)
     output = ROOT / "builds" / f"{device}.json"
     output.write_text(json.dumps([build], indent=2) + "\n")
+    changelog = ROOT / "changelogs" / f"{device}.md"
+    older = changelog.read_text() if changelog.is_file() else ""
+    changes = args.changelog.read_text().strip()
+    changelog.write_text(f"{build_date(build)}\n----------\n\n{changes}\n\n{older}".rstrip() + "\n")
     check()
-    print(f"Commit {output.relative_to(ROOT)} to offer {tag} to users")
+    update_table()
+    print(f"Commit the changes to offer {tag} to users")
 
 
 if __name__ == "__main__":

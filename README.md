@@ -1,47 +1,35 @@
-Official devices
-================
+# Official devices
 
-The devices that Scalar supports officially, and the builds that the Updater offers them.
+<!-- devices -->
+| Device | Codename | Maintainer | Last build |
+|---|---|---|---|
+<!-- /devices -->
 
-- `devices/<codename>.json`: name and maintainer of a device
-- `builds/<codename>.json`: the latest build, read by the Updater
+## Adding a device
 
-The zips are in the releases of [ota](https://github.com/prjkt-scalar/ota/releases).
+Calls, data, Wi-Fi, audio and camera must work with SELinux enforcing, and the kernel source must be
+public.
 
-Adding a device
----------------
-
-Your device must boot Scalar with working calls, data, Wi-Fi, audio, camera and SELinux enforcing.
-Its device, vendor and kernel sources must be public.
-
-Send a pull request with two files.
-
-`devices/<codename>.json`:
+Add `devices/<codename>.json`, where `telegram` is optional:
 ```json
 {
   "name": "Device name",
-  "maintainer": "Your GitHub name"
+  "maintainer": "Your name",
+  "github": "https://github.com/you",
+  "telegram": "https://t.me/you"
 }
 ```
-`builds/<codename>.json`:
-```json
-[]
-```
+and `builds/<codename>.json` with `[]`. Run `./release.py` and open a pull request.
 
-Publishing a build
-------------------
+## Releasing a build
 
-Sync the tree after your device is merged, then build with your own signing keys:
+Set this in `scalar_<codename>.mk` and put your signing keys in `vendor/scalar-priv/keys`, otherwise
+the build is unofficial:
 ```
-export RELEASE_TYPE=OFFICIAL
-brunch <codename>
+SCALAR_BUILD_TYPE := OFFICIAL
 ```
-Install the zip on your device first. Then, from this repository, with the
-[GitHub CLI](https://cli.github.com/) signed in:
+Try the zip on your device, then release it:
 ```
-./release.py path/to/Scalar-<version>-OFFICIAL-<codename>.zip --changelog changes.txt
+./release.py Scalar-*.zip -c changes.txt
 ```
-This uploads the zip to [ota](https://github.com/prjkt-scalar/ota/releases) and updates
-`builds/<codename>.json`. Users get the update once that file is pushed to this branch.
-
-GitHub does not accept files of 2 GiB or more.
+Push the result to send the update to users. GitHub refuses zips of 2 GiB or more.
