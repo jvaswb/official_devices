@@ -42,7 +42,7 @@ def read_package(path):
     match = ZIP_NAME.fullmatch(path.name)
     if not match:
         sys.exit(f"{path.name} is not named like an official build")
-    codename, date, device = match.groups()
+    codename, _, device = match.groups()
     if not (ROOT / "devices" / f"{device}.json").is_file():
         sys.exit(f"{device} is not in devices/")
     size = path.stat().st_size
@@ -64,7 +64,7 @@ def read_package(path):
     with path.open("rb") as package:
         while chunk := package.read(1024 * 1024):
             digest.update(chunk)
-    tag = f"{device}-{date}"
+    tag = f"{device}_{codename.upper()}"
     file = {
         "filename": path.name,
         "os_patch_level": metadata["post-security-patch-level"],
@@ -130,7 +130,7 @@ def check():
                 "os_sdk_level": isinstance(file.get("os_sdk_level"), int),
                 "sha256": re.fullmatch(r"[0-9a-f]{64}", file["sha256"]),
                 "size": 0 < file["size"] < MAX_SIZE,
-                "url": file["url"].startswith(f"{DOWNLOADS}{device}-")
+                "url": file["url"].startswith(f"{DOWNLOADS}{device}_")
                 and file["url"].endswith("/" + file["filename"]),
             }
             errors += [f"{device}: wrong {key}" for key, ok in valid.items() if not ok]
@@ -154,8 +154,13 @@ def main():
 
     device, tag, build = read_package(args.zip)
     if not args.no_upload:
-        command = ["gh", "release", "create", tag, str(args.zip), "--repo", REPO, "--title", tag]
-        subprocess.run([*command, "--notes-file", str(args.changelog)], check=True)
+        # Every build of a codename goes to the same release.
+        repo = ["--repo", REPO]
+        notes = ["--notes", f"Changelog: https://prjkt-scalar.github.io/devices/#{device}"]
+        if subprocess.run(["gh", "release", "view", tag, *repo], capture_output=True).returncode:
+            subprocess.run(["gh", "release", "create", tag, str(args.zip), "--title", tag, *notes, *repo], check=True)
+        else:
+            subprocess.run(["gh", "release", "upload", tag, str(args.zip), *repo], check=True)
     output = ROOT / "builds" / f"{device}.json"
     output.write_text(json.dumps([build], indent=2) + "\n")
     changelog = ROOT / "changelogs" / f"{device}.md"
