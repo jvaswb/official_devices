@@ -54,7 +54,7 @@ def read_package(path):
         cert = package.read("META-INF/com/android/otacert").decode()
     metadata = dict(line.split("=", 1) for line in lines if "=" in line)
     info = json.loads((ROOT / "devices" / f"{device}.json").read_text())
-    if info.get("device", device) not in metadata["pre-device"].split("|"):
+    if info.get("device", device) not in re.split("[|:,]", metadata["pre-device"]):
         sys.exit(f"{path.name} is built for {metadata['pre-device']}")
     der = base64.b64decode("".join(re.findall(r"^[A-Za-z0-9+/=]+$", cert, re.M)))
     if hashlib.sha256(der).hexdigest() == TESTKEY_SHA256:
