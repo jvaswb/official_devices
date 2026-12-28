@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "datetime": 1798448683,
+    "files": [
+      {
+        "filename": "Scalar-Lawrence-20261228_090651-OFFICIAL-S666LN.zip",
+        "os_patch_level": "2026-12-01",
+        "os_sdk_level": 37,
+        "sha256": "dac08c56e760a547d8a759694c5d97e1d97f25d36a690126646510fa267ae7db",
+        "size": 1537129746,
+        "url": "https://github.com/prjkt-scalar/ota/releases/download/S666LN_LAWRENCE/Scalar-Lawrence-20261228_090651-OFFICIAL-S666LN.zip",
+        "ota_property_files": "payload_metadata.bin:4906:126701,payload.bin:4906:1537121427,payload_properties.txt:1537126391:156,apex_info.pb:2227:1514,care_map.pb:3788:1071,metadata:69:692,metadata.pb:829:1350"
+      }
+    ],
+    "type": "official",
+    "version": "Lawrence"
+  }
+]
