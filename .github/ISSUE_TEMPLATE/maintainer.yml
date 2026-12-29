@@ -1,0 +1,107 @@
+name: Apply as a maintainer
+description: Ask to build and release Scalar for your phone.
+title: "Maintainer: <phone> (<codename>)"
+labels: ["maintainer application"]
+body:
+  - type: markdown
+    attributes:
+      value: Read the [minimum requirements](https://github.com/prjkt-scalar/official_devices#minimum-requirements) first. Your phone must meet all of them.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      placeholder: itel RS4
+    validations:
+      required: true
+  - type: input
+    id: codename
+    attributes:
+      label: Codename
+      placeholder: S666LN
+    validations:
+      required: true
+  - type: input
+    id: telegram
+    attributes:
+      label: Telegram
+      description: We contact you here. It is also shown next to your name on the website.
+      placeholder: https://t.me/you
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Links to the device tree, the vendor tree and the kernel source. The kernel source must be public.
+      placeholder: |
+        Device:
+        Vendor:
+        Kernel:
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Unofficial build
+      description: A link to a zip of Scalar that you built and tested.
+      placeholder: https://
+    validations:
+      required: true
+  - type: checkboxes
+    id: working
+    attributes:
+      label: What works
+      description: All of these must work before a phone becomes official.
+      options:
+        - label: Calls
+          required: true
+        - label: Mobile data
+          required: true
+        - label: Wi-Fi
+          required: true
+        - label: Audio
+          required: true
+        - label: Camera
+          required: true
+        - label: SELinux is enforcing
+          required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Screenshots
+      description: About phone, and the output of `adb shell getenforce`.
+    validations:
+      required: true
+  - type: textarea
+    id: bugs
+    attributes:
+      label: Known bugs
+      description: Write "None" if you found none.
+    validations:
+      required: true
+  - type: textarea
+    id: roms
+    attributes:
+      label: ROMs you maintain now
+      description: Name each one and say if it is official or unofficial. Write "None" if this is your first.
+    validations:
+      required: true
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Before you apply
+      options:
+        - label: I own this phone and test every build on it before I release it.
+          required: true
+        - label: I have my own way to build. I know that Scalar cannot provide a build server.
+          required: true
+        - label: My sources are public, and every commit keeps its original author.
+          required: true
+        - label: I ship no weird tweaks. No overclocks, no removed thermal limits, no placebo.
+          required: true
+        - label: I may use AI, but I am not a full clanker. I understand, test and can explain every commit I push.
+          required: true
+        - label: I sign builds with my own private keys and do not share them.
+          required: true
+        - label: I release updates regularly, and I know that my phone can lose its official status if I stop.
+          required: true
